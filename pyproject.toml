@@ -1,0 +1,17 @@
+[project]
+name = "s2026q4d-transcribe-erickbuitrago"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Erick Santiago Buitrago Peña", email = "erick.buitrago@blend360.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+s2026q4d-transcribe-erickbuitrago = "s2026q4d_transcribe_erickbuitrago:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
