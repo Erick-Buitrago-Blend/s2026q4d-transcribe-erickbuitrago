@@ -1,0 +1,1 @@
+## este metodo recibe un fragmeto y lo transcribe usando Whisper
