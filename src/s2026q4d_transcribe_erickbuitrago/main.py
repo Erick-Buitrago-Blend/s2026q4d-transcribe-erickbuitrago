@@ -68,8 +68,10 @@ def main() -> None:
     subtitle_writer = SubtitleWriter()
 
     # crea el archivo vacío .sub con el nombre del video/audio
-    transcriptionFile: Path = Path(file_name).with_suffix(".sub")
+    transcriptionFile: Path = media_directory / Path(file_name).with_suffix(".sub")
 
     # Le pasa cada segmento transcrito a SubtitleWriter para unirlos en un archivo.
     for segment in transcription_segments:
         subtitle_writer.write_segment(segment, transcriptionFile)
+
+    print(f"Transcription completed. Subtitles saved to {transcriptionFile}")
