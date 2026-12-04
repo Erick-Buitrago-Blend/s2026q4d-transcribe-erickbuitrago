@@ -7,30 +7,51 @@ from typing import ClassVar, Self
 
 class AudioExtractor:
     _instance: ClassVar[AudioExtractor | None] = None
+    AUDIO_EXTENSIONS: ClassVar[frozenset[str]] = frozenset(
+        {
+            ".aac",
+            ".aiff",
+            ".alac",
+            ".amr",
+            ".flac",
+            ".m4a",
+            ".mp3",
+            ".ogg",
+            ".opus",
+            ".wav",
+            ".wma",
+        }
+    )
 
-    def __new__(cls, video_path: str | Path) -> Self:
+    def __new__(cls, media_path: str | Path) -> Self:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def __init__(self, video_path: str | Path) -> None:
-        candidate_path = Path(video_path)
-        if candidate_path.suffix.lower() != ".mp4":
-            raise ValueError("AudioExtractor only accepts .mp4 files.")
+    def __init__(self, media_path: str | Path) -> None:
+        candidate_path = Path(media_path)
+        if (
+            candidate_path.suffix.lower() != ".mp4"
+            and candidate_path.suffix.lower() not in self.AUDIO_EXTENSIONS
+        ):
+            raise ValueError("AudioExtractor only accepts .mp4 or supported audio files.")
         if not candidate_path.is_file():
-            raise FileNotFoundError(f"Video file not found: {candidate_path}")
-        self.video_path = candidate_path
+            raise FileNotFoundError(f"Media file not found: {candidate_path}")
+        self.media_path = candidate_path
 
     ## extrae audio con el formato que usar whisper y lo retorna particionado
 
     def extract_audio(self) -> list[Path]:
-        audio_path = self.video_path.with_name(f"{self.video_path.stem}_audio.wav")
+        if self.media_path.suffix.lower() != ".mp4":
+            raise ValueError("Audio extraction is only supported for .mp4 video files.")
+
+        audio_path = self.media_path.with_name(f"{self.media_path.stem}_audio.wav")
         self._run_ffmpeg(
             [
                 "ffmpeg",
                 "-y",
                 "-i",
-                str(self.video_path),
+                str(self.media_path),
                 "-map",
                 "0:a:0",
                 "-vn",
@@ -50,9 +71,9 @@ class AudioExtractor:
     ## particiona el audio
     def split_audio(self, audio_path: str | Path) -> list[Path]:
         audio_path = Path(audio_path)
-        chunk_pattern = audio_path.with_name(f"{self.video_path.stem}_part_%03d.wav")
+        chunk_pattern = audio_path.with_name(f"{self.media_path.stem}_part_%03d.wav")
         for existing_chunk in audio_path.parent.glob(
-            f"{self.video_path.stem}_part_*.wav"
+            f"{self.media_path.stem}_part_*.wav"
         ):
             existing_chunk.unlink()
         self._run_ffmpeg(
@@ -67,15 +88,19 @@ class AudioExtractor:
                 "300",
                 "-reset_timestamps",
                 "1",
+                "-ac",
+                "1",
+                "-ar",
+                "16000",
                 "-c:a",
-                "copy",
+                "pcm_s16le",
                 "-segment_format",
                 "wav",
                 str(chunk_pattern),
             ],
             "The audio splitting went wrong.",
         )
-        return sorted(audio_path.parent.glob(f"{self.video_path.stem}_part_*.wav"))
+        return sorted(audio_path.parent.glob(f"{self.media_path.stem}_part_*.wav"))
 
     @staticmethod
     def _run_ffmpeg(command: list[str], failure_message: str) -> None:

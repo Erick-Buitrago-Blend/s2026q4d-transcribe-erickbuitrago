@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 s2026q4d-transcribe-erickbuitrago = "s2026q4d_transcribe_erickbuitrago:main"
+transcribir = "s2026q4d_transcribe_erickbuitrago.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
