@@ -7,6 +7,7 @@ from typing import ClassVar, Self
 
 class AudioExtractor:
     _instance: ClassVar[AudioExtractor | None] = None
+    CHUNK_DURATION_SECONDS: ClassVar[int] = 300
     AUDIO_EXTENSIONS: ClassVar[frozenset[str]] = frozenset(
         {
             ".aac",
@@ -85,7 +86,7 @@ class AudioExtractor:
                 "-f",
                 "segment",
                 "-segment_time",
-                "300",
+                str(self.CHUNK_DURATION_SECONDS),
                 "-reset_timestamps",
                 "1",
                 "-ac",

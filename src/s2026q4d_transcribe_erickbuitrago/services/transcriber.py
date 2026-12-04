@@ -43,5 +43,5 @@ class Transcriber:
 
     def _get_model(self) -> WhisperModel:
         if self._model is None:
-            self._model = WhisperModel("small", device="cpu", compute_type="int8")
+            self._model = WhisperModel("medium", device="cpu", compute_type="int8")
         return self._model

@@ -5,6 +5,11 @@ from s2026q4d_transcribe_erickbuitrago.services.audio_extractor import (
     AudioExtractor,
 )
 from s2026q4d_transcribe_erickbuitrago.services.discovery import Discovery
+from s2026q4d_transcribe_erickbuitrago.services.subtitle_writer import SubtitleWriter
+from s2026q4d_transcribe_erickbuitrago.services.transcriber import (
+    Transcriber,
+    TranscriptionSegment,
+)
 
 
 def main() -> None:
@@ -43,3 +48,28 @@ def main() -> None:
             "Unsupported media type. Provide an .mp4 video or a supported audio file."
         )
 
+    # le pasa cada chunk de audio a transcribe de whisper y este por cada chunk genera muchos fragmentos mas pequeños
+    # de transcripciones y por cada uno de esos, los appendea a transcription_segments
+    whisper = Transcriber()
+    transcription_segments: list[TranscriptionSegment] = []
+
+    for chunk_index, audio_chunk in enumerate(audio_chunks):
+        chunk_offset = chunk_index * AudioExtractor.CHUNK_DURATION_SECONDS
+        for segment in whisper.transcribe(audio_chunk):
+            transcription_segments.append(
+                TranscriptionSegment(
+                    start=segment.start + chunk_offset,
+                    end=segment.end + chunk_offset,
+                    text=segment.text,
+                )
+            )
+
+    #iniciliza el escritor de subtitulos
+    subtitle_writer = SubtitleWriter()
+
+    # crea el archivo vacío .sub con el nombre del video/audio
+    transcriptionFile: Path = Path(file_name).with_suffix(".sub")
+
+    # Le pasa cada segmento transcrito a SubtitleWriter para unirlos en un archivo.
+    for segment in transcription_segments:
+        subtitle_writer.write_segment(segment, transcriptionFile)

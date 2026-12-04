@@ -21,8 +21,9 @@ class SubtitleWriter:
         if not hasattr(self, "_states"):
             self._states: dict[Path, tuple[float, int]] = {}
 
-    def write_segment(self, segment: TranscriptionSegment, name: str) -> Path:
-        output_path = Path(name).with_suffix(".sub")
+    def write_segment(
+        self, segment: TranscriptionSegment, output_path: Path
+    ) -> None:
         previous_end, subtitle_number = self._states.get(output_path, (0.0, 1))
 
         if (
@@ -49,7 +50,6 @@ class SubtitleWriter:
             subtitle_file.write(block)
 
         self._states[output_path] = (segment.end, subtitle_number + 1)
-        return output_path
 
     @staticmethod
     def _format_timestamp(seconds: float) -> str:
