@@ -1,0 +1,12 @@
+services:
+  transcriber:
+    # Build the image from this repository's Dockerfile.
+    build:
+      context: .
+    # Use a predictable name for docker exec commands.
+    container_name: transcriber
+    # Keep media and generated subtitles on the host in real time.
+    volumes:
+      - ./media:/media
+    # Restart the idle service if its container exits unexpectedly.
+    restart: unless-stopped

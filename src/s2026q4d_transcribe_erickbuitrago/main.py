@@ -24,7 +24,7 @@ def main() -> None:
     file_name = args.media_path.name
 
     ## obtiene la media y verifica
-    discovery: Discovery = Discovery(file_name)
+    discovery: Discovery = Discovery(str(media_directory / file_name))
 
     try:
         discovery.verify_media()

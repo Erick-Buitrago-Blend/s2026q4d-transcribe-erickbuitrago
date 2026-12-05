@@ -1,0 +1,4 @@
+#!/bin/sh
+
+# Delegate arguments to the CLI installed in the application's uv environment.
+exec /app/.venv/bin/transcribir "$@"
