@@ -29,9 +29,20 @@ inmediatamente.
    cp /ruta/a/tu/pelicula.mp4 media/pelicula.mp4
    ```
 
-3. Construye la imagen y levanta el contenedor:
+3. Configura la identidad del usuario del host para que los archivos creados
+   desde Docker sean tuyos. Si usas `sudo` para Docker:
 
    ```bash
+   export LOCAL_UID="$(id -u)"
+   export LOCAL_GID="$(id -g)"
+   sudo --preserve-env=LOCAL_UID,LOCAL_GID docker compose up --build -d
+   ```
+
+   Si tu usuario puede ejecutar Docker sin `sudo`, usa:
+
+   ```bash
+   export LOCAL_UID="$(id -u)"
+   export LOCAL_GID="$(id -g)"
    docker compose up --build -d
    ```
 
@@ -60,5 +71,8 @@ sobrescribirlo. Responde `y` para continuar o `n` para cancelar.
 Para detener el contenedor:
 
 ```bash
-docker compose down
+sudo --preserve-env=LOCAL_UID,LOCAL_GID docker compose down
 ```
+
+El contenedor corre con tu UID/GID y Whisper guarda sus modelos en un volumen
+persistente con permisos de escritura para ese usuario.

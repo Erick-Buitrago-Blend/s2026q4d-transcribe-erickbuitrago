@@ -3,10 +3,22 @@ services:
     # Build the image from this repository's Dockerfile.
     build:
       context: .
+      # Match the image's writable directories to the host user's IDs.
+      args:
+        APP_UID: ${LOCAL_UID:-1000}
+        APP_GID: ${LOCAL_GID:-1000}
     # Use a predictable name for docker exec commands.
     container_name: transcriber
+    # Write bind-mounted outputs as the host user, not as root.
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     # Keep media and generated subtitles on the host in real time.
     volumes:
       - ./media:/media
+      # Persist downloaded Whisper models and keep the cache writable.
+      - whisper_cache:/home/transcriber/.cache
     # Restart the idle service if its container exits unexpectedly.
     restart: unless-stopped
+
+volumes:
+  # Store model downloads outside the container's writable layer.
+  whisper_cache:
