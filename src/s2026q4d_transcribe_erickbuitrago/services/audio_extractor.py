@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 from typing import ClassVar, Self
 
@@ -66,7 +67,10 @@ class AudioExtractor:
             ],
             "The audio extraction went wrong.",
         )
-        return self.split_audio(audio_path)
+        audio_chunks = self.split_audio(audio_path)
+        # Elimina el WAV completo después de crear sus chunks para no duplicar audio en media.
+        audio_path.unlink()
+        return audio_chunks
 
 
     ## particiona el audio
@@ -115,5 +119,18 @@ class AudioExtractor:
                 text=True,
             )
         except (OSError, subprocess.CalledProcessError) as error:
-            print(failure_message)
-            raise RuntimeError(failure_message) from error
+            print(failure_message, file=sys.stderr)
+            print(f"Command: {' '.join(command)}", file=sys.stderr)
+
+            if isinstance(error, subprocess.CalledProcessError):
+                details = (error.stderr or "").strip()
+                error_details = f"FFmpeg exited with status {error.returncode}."
+                if details:
+                    error_details += f"\nFFmpeg details:\n{details}"
+                else:
+                    error_details += "\nFFmpeg did not provide error details."
+            else:
+                error_details = f"Could not run FFmpeg: {error}"
+
+            print(error_details, file=sys.stderr)
+            raise RuntimeError(f"{failure_message}\n{error_details}") from error

@@ -48,30 +48,59 @@ def main() -> None:
             "Unsupported media type. Provide an .mp4 video or a supported audio file."
         )
 
-    # le pasa cada chunk de audio a transcribe de whisper y este por cada chunk genera muchos fragmentos mas pequeños
-    # de transcripciones y por cada uno de esos, los appendea a transcription_segments
+    # Inicializa Whisper y el escritor que irá agregando cada segmento al archivo .sub.
     whisper = Transcriber()
-    transcription_segments: list[TranscriptionSegment] = []
-
-    for chunk_index, audio_chunk in enumerate(audio_chunks):
-        chunk_offset = chunk_index * AudioExtractor.CHUNK_DURATION_SECONDS
-        for segment in whisper.transcribe(audio_chunk):
-            transcription_segments.append(
-                TranscriptionSegment(
-                    start=segment.start + chunk_offset,
-                    end=segment.end + chunk_offset,
-                    text=segment.text,
-                )
-            )
-
-    #iniciliza el escritor de subtitulos
     subtitle_writer = SubtitleWriter()
 
-    # crea el archivo vacío .sub con el nombre del video/audio
+    # Crea la ruta del subtítulo en la misma carpeta y con el nombre del medio original.
     transcriptionFile: Path = media_directory / Path(file_name).with_suffix(".sub")
 
-    # Le pasa cada segmento transcrito a SubtitleWriter para unirlos en un archivo.
-    for segment in transcription_segments:
-        subtitle_writer.write_segment(segment, transcriptionFile)
+    # Procesa un chunk a la vez para no acumular todos los segmentos ni los WAV en memoria.
+    ultimo_tiempo_final = 0.0
+    cantidad_chunks = len(audio_chunks)
+    for indice_chunk, audio_chunk in enumerate(audio_chunks):
+        # Calcula el desplazamiento para conservar los tiempos de la grabación completa.
+        desplazamiento = indice_chunk * AudioExtractor.CHUNK_DURATION_SECONDS
+        print(
+            f"Procesando chunk {indice_chunk + 1}/{cantidad_chunks}: {audio_chunk} "
+            f"(desplazamiento: {desplazamiento} s)",
+            flush=True,
+        )
+
+        # Whisper transcribe este chunk en español y entrega sus segmentos uno por uno.
+        cantidad_segmentos = 0
+        for segment in whisper.transcribe(audio_chunk):
+            cantidad_segmentos += 1
+            # Ajusta los tiempos al audio completo y guarda el segmento inmediatamente.
+            segmento_ajustado = TranscriptionSegment(
+                start=segment.start + desplazamiento,
+                end=segment.end + desplazamiento,
+                text=segment.text,
+            )
+            try:
+                subtitle_writer.write_segment(segmento_ajustado, transcriptionFile)
+            except ValueError:
+                print(
+                    "Error al validar un segmento de transcripción:\n"
+                    f"  Chunk: {indice_chunk + 1}/{cantidad_chunks} ({audio_chunk})\n"
+                    f"  Segmento dentro del chunk: {cantidad_segmentos}\n"
+                    f"  Desplazamiento aplicado: {desplazamiento:.3f} s\n"
+                    f"  Tiempos originales: {segment.start:.3f} - {segment.end:.3f} s\n"
+                    f"  Tiempos ajustados: "
+                    f"{segmento_ajustado.start:.3f} - "
+                    f"{segmento_ajustado.end:.3f} s\n"
+                    f"  Fin del segmento anterior: {ultimo_tiempo_final:.3f} s",
+                    flush=True,
+                )
+                raise
+            ultimo_tiempo_final = segmento_ajustado.end
+
+        # Borra el WAV solo después de transcribir y guardar correctamente todo el chunk.
+        audio_chunk.unlink()
+        print(
+            f"Chunk {indice_chunk + 1}/{cantidad_chunks} completado: "
+            f"{cantidad_segmentos} segmentos; archivo temporal eliminado.",
+            flush=True,
+        )
 
     print(f"Transcription completed. Subtitles saved to {transcriptionFile}")

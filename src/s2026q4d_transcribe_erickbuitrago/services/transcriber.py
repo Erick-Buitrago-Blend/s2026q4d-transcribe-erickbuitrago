@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import ClassVar, Iterator, Self
 
 from faster_whisper import WhisperModel
 
@@ -26,20 +26,18 @@ class Transcriber:
         if not hasattr(self, "_model"):
             self._model: WhisperModel | None = None
 
-    def transcribe(self, audio_path: Path) -> list[TranscriptionSegment]:
+    def transcribe(self, audio_path: Path) -> Iterator[TranscriptionSegment]:
         if not audio_path.is_file():
             raise FileNotFoundError(f"Audio file not found: {audio_path}")
 
         model = self._get_model()
-        segments, _ = model.transcribe(str(audio_path))
-        return [
-            TranscriptionSegment(
+        segments, _ = model.transcribe(str(audio_path), language="es")
+        for segment in segments:
+            yield TranscriptionSegment(
                 start=segment.start,
                 end=segment.end,
                 text=segment.text,
             )
-            for segment in segments
-        ]
 
     def _get_model(self) -> WhisperModel:
         if self._model is None:
